@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
+    <style>
+        body { margin: 0; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; color: white; font-family: 'Courier New', Courier, monospace; }
+        #game-container { border: 2px solid #333; }
+        #text-overlay { 
+            position: absolute; 
+            bottom: 30%; 
+            width: 80%; 
+            text-align: center; 
+            font-size: 28px; 
+            font-weight: bold;
+            pointer-events: none; 
+            text-shadow: 3px 3px #000; 
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="text-overlay"></div>
+    <div id="game-container"></div>
+
+    <script>
+        const config = {
+            type: Phaser.AUTO,
+            parent: 'game-container',
+            width: 800, height: 600,
+            physics: { default: 'arcade', arcade: { gravity: { y: 1000 } } },
+            scene: { preload: preload, create: create, update: update }
+        };
+
+        let player, platforms, cursors, goal, stageText, bg;
+        let currentStage = 1;
+        const game = new Phaser.Game(config);
+
+        function preload() {
+            this.load.image('background', 'src/bg.png');
+            this.load.image('box', 'src/box.png');
+            this.load.image('goal', 'src/goal.png');
+            this.load.image('player', 'src/player.png');
+        }
+
+
+        function create() {
+            bg = this.add.image(400, 300, 'background').setDisplaySize(800, 600);
+            
+            platforms = this.physics.add.staticGroup();
+            
+            player = this.physics.add.sprite(100, 450, 'player').setScale(0.5); // 200x100 -> 100x50
+            player.setCollideWorldBounds(true);
+            player.setBounce(0.1);
+            player.body.setSize(player.width * 0.8, player.height * 0.8);
+
+            goal = this.physics.add.sprite(750, 150, 'goal').setImmovable(true);
+            goal.body.allowGravity = false;
+
+            this.physics.add.collider(player, platforms);
+            this.physics.add.overlap(player, goal, reachGoal, null, this);
+            
+            cursors = this.input.keyboard.createCursorKeys();
+            stageText = this.add.text(20, 20, 'Stage: 1', { fontSize: '24px', fill: '#fff', backgroundColor: '#000' });
+
+            setupStage1();
+        }
+
+        function setupStage1() {
+            platforms.clear(true, true);
+            for(let i = 0; i <= 800; i += 50) {
+                platforms.create(i, 580, 'box').setScale(0.5).refreshBody();
+            }
+            
+            platforms.create(400, 400, 'box').setScale(0.8).refreshBody();
+            platforms.create(720, 250, 'box').setScale(1).refreshBody();
+        }
+
+        function setupStage2() {
+            currentStage = 2;
+            stageText.setText('Stage: 2');
+            player.setPosition(100, 450);
+            platforms.clear(true, true);
+            for(let i = 0; i <= 800; i += 50) {
+                platforms.create(i, 580, 'box').setScale(0.5).refreshBody();
+            }
+
+            platforms.create(350, 500, 'box').setScale(0.5).refreshBody();
+            platforms.create(500, 320, 'box').setScale(0.5).refreshBody();
+            platforms.create(250, 190, 'box').setScale(1).refreshBody();
+            goal.setPosition(270, 100);
+        }
+
+        function reachGoal() {
+            if (currentStage === 1) {
+                setupStage2();
+            } else if (currentStage === 2) {
+                currentStage = 3; 
+                goal.destroy();
+                startTheTalk();
+            }
+        }
+
+        function update() {
+            if (currentStage === 3) {
+                player.setVelocityX(0);
+                return;
+            }
+
+            if (cursors.left.isDown) player.setVelocityX(-250);
+            else if (cursors.right.isDown) player.setVelocityX(250);
+            else player.setVelocityX(0);
+
+            if ((cursors.up.isDown || this.input.activePointer.isDown) && player.body.touching.down) {
+                player.setVelocityY(-650);
+            }
+        }
+
+        async function startTheTalk() {
+            const overlay = document.getElementById('text-overlay');
+            const messages = [
+                "Ok, thực ra không có game nào cả",
+                "Tớ chỉ muốn nhắn với Hân thôi :D",
+                "Cậu ăn cơm chưa?!"
+            ];
+
+            for (let msg of messages) {
+                overlay.innerHTML = ""; 
+                
+                for (let char of msg) {
+                    if (char === " ") {
+                        overlay.innerHTML += "&nbsp;";
+                    } else {
+                        overlay.innerHTML += char;
+                    }
+                    await new Promise(r => setTimeout(r, 60));
+                }
+                await new Promise(r => setTimeout(r, 1000));
+            }
+        }
+    </script>
+</body>
+
+</html>
